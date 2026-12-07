@@ -1,6 +1,6 @@
 # bogtsi-site
 
-Serves bogtsi.xyz: eleven released iPhone apps, seven free tools and guides, and the complete app legal/support directory via GitHub Pages.
+Serves bogtsi.xyz: released iPhone apps, free tools and guides, and the complete app legal/support directory via GitHub Pages.
 
 ## How it works
 
@@ -10,7 +10,7 @@ workflow fetches only `pages.json` from the 19 repositories in `apps.json`.
 legacy root redirects, then renders checked-in marketing content.
 
 `apps.json` is the only product-name/App Store identity registry.
-`marketing.json` explicitly lists the eleven marketed products, seven resources,
+`marketing.json` explicitly lists the marketed products, resources,
 one shared `appOrder`, and every public PNG/SVG/CSS asset plus the exact homepage
 module `marketing/assets/carousel.mjs`. Product copy lives in
 `marketing/apps/<registry-slug>.json`; resources are trusted HTML body fragments
@@ -33,7 +33,7 @@ Two steps, and **both** are required:
    `"appStoreId": "<numeric ASC app id>"`. Leave it off while unreleased.
    An ID alone does not market an app: add a product to `marketing.json`, include
    its identity exactly once in `appOrder`, and provide complete released-version
-   copy and all four registered visual roles. The renderer rejects unknown/unreleased
+   copy and registered visuals. The renderer rejects unknown/unreleased
    identities, identity overrides, foreign routes, unsafe source paths, duplicate
    outputs, missing/unregistered/foreign visuals, invalid frame profiles, identical
    screenshot pairs, mismatched PNG/SVG dimensions, and unsupported SVG content.
@@ -73,11 +73,10 @@ published for other apps. Only HTML is published, never a recursive legal-docs c
 
 ## Marketing routes and content
 
-The homepage starts with a native horizontal carousel, then gives every one of the
-eleven apps the same full-size, two-column highlight treatment. A single required
-`appOrder` controls both sections: Voxwarm, Penumbra, Dahlia, Shiver, Ascend, Duskmere,
-Halcyon, Brightwater, Posture Coach, Wageproof, and Maelzel. It must contain each
-marketed registry identity exactly once; missing, duplicate, unknown, and unmarketed
+The homepage starts with a native horizontal carousel, then gives every marketed
+app the same full-size, two-column highlight treatment. A single required
+`appOrder` controls both sections and must contain each marketed registry identity
+exactly once; missing, duplicate, unknown, and unmarketed
 identities fail closed. The obsolete `featured` and `campaigns` fields are rejected.
 
 Each equal-width carousel card shows the app's complete secondary screenshot and
@@ -108,16 +107,11 @@ Phone aspect ratios and mobile viewport width are preserved without fixed header
 or per-app alignment patches. This is a source-level layout change, not a claim
 of browser-tested alignment.
 
-Every highlight shows the existing full introduction, headline, tagline, primary
-screenshot, and “Meet” button. Its heading, phone, and button link to the canonical
-product page, not a raw image or App Store URL. Alternating desktop columns use CSS
-only; mobile always presents the copy before the phone. The homepage displays 22
-complete native screenshots: two distinct actual screens per app, with useful
-value captions. The secondary shots now show Dahlia's garden progress, Voxwarm's
-session summary, Ascend's character view and Brightwater's maintenance record;
-all eleven secondary captions describe the value shown. Primary captures, art,
-standalone phone images and product/social image roles stay unchanged. The free tools
-and guides are described below.
+Every highlight shows the full introduction, headline, tagline, primary
+screenshot, and “Meet” button. Its heading, screenshot, and button link to the
+canonical product page. Alternating desktop columns use CSS only; mobile puts
+the copy before the screenshot. Each product uses two distinct complete native
+captures: one in the carousel and one in its highlight and product page.
 `/support/` lists all 19 legal registry entries and their scoped routes,
 including Wageproof’s six English/Spanish links.
 `/site-privacy/` describes this website, not any app. Root `/privacy` and `/terms`
@@ -152,42 +146,25 @@ New pages have trailing-slash canonicals, unique metadata, and a crawlable
 `sitemap.xml` / `robots.txt`. Product structured data takes its identity and
 install URL from the registry; it contains no invented prices, offers, ratings,
 or reviews. `SoftwareApplication.screenshot` uses the complete original capture;
-`image`, Open Graph and social image metadata use the approved standalone iPhone
-PNG. Optional social metadata is empty on pages without a product image.
-The original 64 outputs remain; the manifest adds exactly 77 files
-(11 products, 7 resources, 5 redirect pages, 3 tool modules, resource index, support, site privacy, sitemap, robots,
-33 PNGs, 11 SVGs, CSS and the homepage module), for 141 explicitly allowed output
-paths. The module is required for a successful marketing build and registered
-outside the four image roles; arbitrary JavaScript asset paths are rejected.
-Carousel controls add no analytics events, storage or collection. The existing
-22-page Cloudflare beacon scope is unchanged, with no provider-ingestion claim.
+`image`, Open Graph and social metadata use the standalone device render when
+provided, otherwise the primary capture. The publication verifier derives the
+exact output allowlist from the registered legal pages, products, resources, and
+assets. Arbitrary JavaScript asset paths are rejected. Carousel controls add no
+analytics events, storage or collection.
 
-Every product has exactly four required `visuals` roles, using the registry slug
-even where the public product route is an alias:
+Product `visuals` use the registry slug even where the public route is an alias:
 
 | Role | Registered asset | Use |
 |---|---|---|
-| `device` | `marketing/assets/<registry-slug>-device.png` | Approved standalone phone PNG, product/social image and full-render link |
-| `capture` | `marketing/assets/<registry-slug>-capture.png` | Unmodified complete native screenshot inside the highlight/product phone; product full-source link and structured-data screenshot |
-| `secondaryCapture` | `marketing/assets/<registry-slug>-secondary-capture.png` | A different unmodified complete native screenshot inside the carousel phone |
+| `device` (optional) | `marketing/assets/<registry-slug>-device.png` | Standalone device PNG for product/social metadata and the full-render link |
+| `capture` | `marketing/assets/<registry-slug>-capture.png` | Unmodified complete screenshot for the highlight, product page, and structured data |
+| `secondaryCapture` | `marketing/assets/<registry-slug>-secondary-capture.png` | A different unmodified complete screenshot for the carousel |
 | `illustration` | `marketing/assets/<registry-slug>-art.svg` | Original conceptual art in product how-it-works and the existing resource cards/headers |
 
-All roles require real `width`, `height` and descriptive `alt` metadata. Both capture
-roles also require their value `caption` and explicit `frameProfile` (`notch`
-or `island`). Ascend uses `island`; the other approved captures use `notch`.
-The renderer reads the profile from content, not a runtime app-ID crop rule.
-No legacy image alias is supported. Product free/paid details remain text-only
-below the main phone, without a repeated screen.
-
-The phone is the original approved illustrative hardware, not a photograph,
-official Apple asset, or evidence of the capture-device model. The complete
-capture retains its natural aspect ratio with contain fitting: no crop,
-negative screenshot offset, perspective, repaint, invented OS chrome or image
-filter. The conservative display corners mask edge chrome, and the sensor sits
-in the empty central status area. The original source and standalone render
-remain available at full resolution. Existing genuine captures are not new
-native captures or proof of the latest binary; demonstration content is not a
-real user outcome. Ascend's primary capture retains the complete original Today screen.
+All roles require real `width`, `height` and descriptive `alt` metadata. Both
+captures require a value `caption`. Products with a device render also require an
+explicit `frameProfile` (`notch` or `island`) for each capture. When no device
+render is supplied, screenshots display whole without simulated hardware.
 
 `scripts/marketing-assets.mjs` is a small fail-closed admission boundary:
 `VISUAL_FILES` defines the four identity filename suffixes and
@@ -217,10 +194,10 @@ its exact public path to the publication contract; never relax the guard.
 Cloudflare Web Analytics is installed using the owner-supplied literal module
 beacon in `templates/page.html`. Its site token
 `b315f78a92b84683a6fe606a1ef1a05a` is intentionally public, not a credential.
-The manual embed covers exactly 22 generated pages: the homepage, eleven product
-pages, seven resources, the resource directory, support directory, and website
-privacy page. It is absent from the 60 byte-preserved app-scoped legal/support
-pages, both legacy redirects, and the five resource forwarding pages. No app analytics SDK or app privacy policy changes.
+The manual embed covers the homepage, product pages, resources, the resource
+directory, support directory, and website privacy page. It is absent from the
+app-scoped legal/support pages, both legacy redirects, and resource forwarding
+pages. No app analytics SDK or app privacy policy changes.
 
 The provider setup uses Cloudflare Web Analytics for `bogtsi.xyz` with this manual
 snippet; do not also enable an automatic injection that would duplicate it.

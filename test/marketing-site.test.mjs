@@ -84,18 +84,25 @@ test('rejects obsolete promotion lists instead of ignoring legacy configuration'
   }
 });
 
-test('all eleven product pages preserve registry store identity and legal namespace', () => {
+test('product pages preserve registry store identity and legal namespace', () => {
   const outDir = mkdtempSync(join(tmpdir(), 'bogtsi-marketing-'));
   try {
     buildMarketing({ rootDir: ROOT, outDir, apps, marketing: manifest() });
     const home = readFileSync(join(outDir, 'index.html'), 'utf8');
-    for (const [app, route, id] of [
+    const chervilCard = home.match(/<a class="carousel-card[^"]*" href="#highlight-chervil">[\s\S]*?<\/a>/)?.[0];
+    assert.match(chervilCard, /\/chervil-secondary-capture\.png/);
+    assert.doesNotMatch(chervilCard, /iphone-chassis|data-frame-profile/);
+    assert.match(home, /id="highlight-chervil"[\s\S]*?href="\/chervil\/"/);
+    assert.match(home, new RegExp(`Explore all ${manifest().products.length} iPhone apps`));
+    assert.match(home, new RegExp(`Meet all ${manifest().products.length} apps`));
+    for (const [app, route, id, shareImage = 'device'] of [
       ['voxwarm', 'voxwarm', '6796622537'], ['umbra', 'penumbra', '6794122060'],
       ['noctura', 'halcyon', '6791122312'], ['reverie', 'duskmere', '6794113579'],
       ['maelzel', 'maelzel', '6830308948'], ['shiver', 'shiver', '6794118680'],
       ['dahlia', 'dahlia', '6791726428'], ['brightwater', 'brightwater', '6794113463'],
       ['posture-coach', 'posture-coach', '6791312375'], ['ascend', 'ascend', '6791695056'],
       ['wageproof', 'wageproof', '6800065810'],
+      ['chervil', 'chervil', '6802984952', 'capture'],
     ]) {
       assert.ok(home.includes(`href="/${route}/"`), `home links to ${route}`);
       const html = readFileSync(join(outDir, route, 'index.html'), 'utf8');
@@ -109,8 +116,12 @@ test('all eleven product pages preserve registry store identity and legal namesp
       assert.equal(schema.offers, undefined);
       assert.equal(schema.aggregateRating, undefined);
       assert.deepEqual(schema.screenshot, [`https://bogtsi.xyz/marketing/assets/${app}-capture.png`]);
-      assert.equal(schema.image, `https://bogtsi.xyz/marketing/assets/${app}-device.png`);
-      assert.ok(html.includes(`<meta property="og:image" content="https://bogtsi.xyz/marketing/assets/${app}-device.png">`));
+      assert.equal(schema.image, `https://bogtsi.xyz/marketing/assets/${app}-${shareImage}.png`);
+      assert.ok(html.includes(`<meta property="og:image" content="https://bogtsi.xyz/marketing/assets/${app}-${shareImage}.png">`));
+      if (app === 'chervil') {
+        assert.match(html, /href="\/chervil\/terms"/);
+        assert.doesNotMatch(html, /iphone-chassis|data-frame-profile|chervil-device\.png/);
+      }
     }
     const resourceIndex = readFileSync(join(outDir, 'resources/index.html'), 'utf8');
     assert.ok(resourceIndex.includes('https://bogtsi.xyz/resources/'));
@@ -125,6 +136,7 @@ test('all eleven product pages preserve registry store identity and legal namesp
     }
     const sitemap = readFileSync(join(outDir, 'sitemap.xml'), 'utf8');
     assert.ok(sitemap.includes('https://bogtsi.xyz/penumbra/'));
+    assert.ok(sitemap.includes('<loc>https://bogtsi.xyz/chervil/</loc>'));
     assert.ok(sitemap.includes('https://bogtsi.xyz/resources/</loc>'));
     assert.equal(sitemap.includes('https://bogtsi.xyz/umbra/</loc>'), false);
     for (const app of apps.filter(a => !a.appStoreId)) assert.equal(home.includes(`/${app.slug}/`), false);

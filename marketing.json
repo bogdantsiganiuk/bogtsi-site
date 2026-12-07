@@ -4,6 +4,7 @@
     "umbra",
     "dahlia",
     "shiver",
+    "chervil",
     "ascend",
     "reverie",
     "noctura",
@@ -67,6 +68,11 @@
       "app": "maelzel",
       "route": "maelzel",
       "content": "marketing/apps/maelzel.json"
+    },
+    {
+      "app": "chervil",
+      "route": "chervil",
+      "content": "marketing/apps/chervil.json"
     }
   ],
   "resources": [
@@ -213,6 +219,9 @@
     "marketing/assets/posture-coach-secondary-capture.png",
     "marketing/assets/wageproof-secondary-capture.png",
     "marketing/assets/maelzel-secondary-capture.png",
+    "marketing/assets/chervil-capture.png",
+    "marketing/assets/chervil-secondary-capture.png",
+    "marketing/assets/chervil-art.svg",
     "marketing/assets/tools/vocal-warm-up.mjs",
     "marketing/assets/tools/date-night-ideas.mjs",
     "marketing/assets/tools/how-to-cycle-a-fish-tank.mjs"
