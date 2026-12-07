@@ -146,8 +146,8 @@ New pages have trailing-slash canonicals, unique metadata, and a crawlable
 `sitemap.xml` / `robots.txt`. Product structured data takes its identity and
 install URL from the registry; it contains no invented prices, offers, ratings,
 or reviews. `SoftwareApplication.screenshot` uses the complete original capture;
-`image`, Open Graph and social metadata use the standalone device render when
-provided, otherwise the primary capture. The publication verifier derives the
+`image`, Open Graph and social metadata use the framed primary screenshot or
+the legacy standalone device render. The publication verifier derives the
 exact output allowlist from the registered legal pages, products, resources, and
 assets. Arbitrary JavaScript asset paths are rejected. Carousel controls add no
 analytics events, storage or collection.
@@ -156,18 +156,20 @@ Product `visuals` use the registry slug even where the public route is an alias:
 
 | Role | Registered asset | Use |
 |---|---|---|
-| `device` (optional) | `marketing/assets/<registry-slug>-device.png` | Standalone device PNG for product/social metadata and the full-render link |
+| `phone`, `secondaryPhone` | `marketing/assets/<registry-slug>-phone.png` and `<registry-slug>-secondary-phone.png` | An official Apple bezel around each of the two captures |
+| `device` (legacy) | `marketing/assets/<registry-slug>-device.png` | Standalone device PNG for older product pages |
 | `capture` | `marketing/assets/<registry-slug>-capture.png` | Unmodified complete screenshot for the highlight, product page, and structured data |
 | `secondaryCapture` | `marketing/assets/<registry-slug>-secondary-capture.png` | A different unmodified complete screenshot for the carousel |
 | `illustration` | `marketing/assets/<registry-slug>-art.svg` | Original conceptual art in product how-it-works and the existing resource cards/headers |
 
 All roles require real `width`, `height` and descriptive `alt` metadata. Both
-captures require a value `caption`. Products with a device render also require an
-explicit `frameProfile` (`notch` or `island`) for each capture. When no device
-render is supplied, screenshots display whole without simulated hardware.
+captures require a value `caption`. New framed products use the `phone` pair;
+the corresponding raw captures remain available. Do not publish the source
+Apple bezel asset. Existing products with only `device` still require a
+`frameProfile` (`notch` or `island`) on each capture.
 
 `scripts/marketing-assets.mjs` is a small fail-closed admission boundary:
-`VISUAL_FILES` defines the four identity filename suffixes and
+`VISUAL_FILES` defines the identity filename suffixes and
 `validateVisualAsset(bytes, visual, role)` checks PNG signature/IHDR dimensions
 or the site's closed static SVG language. The build rejects primary/secondary
 captures with identical bytes before publishing. SVG allows only `svg`, `title`, `desc`,

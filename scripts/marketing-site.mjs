@@ -119,6 +119,10 @@ function validateContent(data, entry, marketing) {
   if (!visuals || typeof visuals !== 'object' || Array.isArray(visuals) ||
       ['capture', 'secondaryCapture', 'illustration'].some(role => !Object.hasOwn(visuals, role)) ||
       Object.keys(visuals).some(role => !Object.hasOwn(VISUAL_FILES, role))) fail(`invalid visual roles: ${entry.app}`);
+  const hasDevice = Object.hasOwn(visuals, 'device');
+  const hasPhone = Object.hasOwn(visuals, 'phone');
+  const hasSecondaryPhone = Object.hasOwn(visuals, 'secondaryPhone');
+  if (hasDevice === hasPhone || hasPhone !== hasSecondaryPhone) fail(`visual roles require a phone pair or a legacy device: ${entry.app}`);
   for (const [role, visual] of Object.entries(visuals)) {
     const file = VISUAL_FILES[role];
     if (!visual || !text(visual.src) || !marketing.assets.includes(visual.src)) fail(`unregistered visual ${role}: ${entry.app}`);
@@ -135,23 +139,24 @@ function validateContent(data, entry, marketing) {
 }
 
 function device({ app, entry, data }, { placement = 'main', visual = 'capture', link = 'source', lazy = false } = {}) {
-  const image = data.visuals[visual];
+  const original = data.visuals[visual];
+  const framed = data.visuals[visual === 'capture' ? 'phone' : 'secondaryPhone'];
+  const image = framed ?? original;
   const tag = link ? 'a' : 'span';
-  const destination = link === 'product' ? `/${entry.route}/` : `/${image.src}`;
+  const destination = link === 'product' ? `/${entry.route}/` : `/${original.src}`;
   const action = link === 'product' ? `Meet ${app.name}` : `Open the complete ${app.name} screenshot`;
   const linkAttrs = link ? ` href="${esc(destination)}" aria-label="${esc(action)}"` : '';
   const capture = `<img class="iphone-screen-image" src="/${esc(image.src)}" width="${image.width}" height="${image.height}" alt="${esc(image.alt)}" decoding="async"${lazy ? ' loading="lazy"' : ''}>`;
-  if (!data.visuals.device) return `<${tag} class="iphone-device"${linkAttrs}>${capture}</${tag}>`;
+  if (framed) return `<${tag} class="iphone-device" id="phone-${placement}-${app.slug}"${linkAttrs}>${capture}</${tag}>`;
   return `<${tag} class="iphone-device" id="phone-${placement}-${app.slug}" data-frame-profile="${image.frameProfile}"${linkAttrs}><span class="iphone-ground-shadow" aria-hidden="true"></span><span class="iphone-chassis"><span class="iphone-button iphone-mute" aria-hidden="true"></span><span class="iphone-button iphone-volume-up" aria-hidden="true"></span><span class="iphone-button iphone-volume-down" aria-hidden="true"></span><span class="iphone-button iphone-power" aria-hidden="true"></span><span class="iphone-antenna iphone-antenna-top" aria-hidden="true"></span><span class="iphone-antenna iphone-antenna-bottom" aria-hidden="true"></span><span class="iphone-glass" style="aspect-ratio:${image.width} / ${image.height}">${capture}<span class="iphone-sensor" aria-hidden="true"><span class="iphone-earpiece"></span><span class="iphone-camera"></span></span></span></span></${tag}>`;
 }
 
 function scene(product, { placement = 'main', visual = 'capture', link = 'source', lazy = false, sources = true } = {}) {
   const { app, data } = product;
   const image = data.visuals[visual];
-  const frame = data.visuals.device;
-  const frameLink = frame && sources ? `<li><a href="/${esc(frame.src)}">Standalone iPhone render · ${frame.width} × ${frame.height}</a></li>` : '';
-  const sourceLinks = sources ? `<details class="scene-sources"><summary>${frame ? 'Open complete images' : 'Open complete screenshot'}</summary><ul><li><a href="/${esc(image.src)}">Complete source screenshot · ${image.width} × ${image.height}</a></li>${frameLink}</ul></details>` : '';
-  const label = frame ? `${app.name} shown on an illustrative iPhone` : `${app.name} screenshot`;
+  const frame = data.visuals.phone ?? data.visuals.device;
+  const sourceLinks = sources ? `<details class="scene-sources"><summary>Open complete images</summary><ul><li><a href="/${esc(image.src)}">Complete source screenshot · ${image.width} × ${image.height}</a></li><li><a href="/${esc(frame.src)}">Standalone iPhone render · ${frame.width} × ${frame.height}</a></li></ul></details>` : '';
+  const label = `${app.name} shown on ${data.visuals.phone ? 'an iPhone' : 'an illustrative iPhone'}`;
   return `<figure class="iphone-scene" id="scene-${placement}-${app.slug}" aria-label="${esc(label)}"><div class="iphone-stage">${device(product, { placement, visual, link, lazy })}</div><figcaption><p>${esc(image.caption)}</p>${sourceLinks}</figcaption></figure>`;
 }
 
@@ -210,6 +215,8 @@ export function buildMarketing({ rootDir, outDir, apps, marketing }) {
     validateContent(data, entry, marketing);
     for (const [role, visual] of Object.entries(data.visuals)) validateVisualAsset(assets.get(visual.src), visual, role);
     if (assets.get(data.visuals.capture.src).equals(assets.get(data.visuals.secondaryCapture.src))) fail(`primary and secondary screenshots must contain distinct bytes: ${entry.app}`);
+    const { phone, secondaryPhone } = data.visuals;
+    if (phone && assets.get(phone.src).equals(assets.get(secondaryPhone.src))) fail(`primary and secondary phone images must contain distinct bytes: ${entry.app}`);
     return { entry, data, app: apps.find(app => app.slug === entry.app) };
   });
   const resources = marketing.resources.map(resource => {
@@ -228,7 +235,7 @@ export function buildMarketing({ rootDir, outDir, apps, marketing }) {
   page({ route: 'resources', title: 'Free tools and guides — bogtsi', description: 'Free browser tools and step-by-step guides: a vocal warm-up, date night ideas, a fish-tank cycling guide, shadow work, cold showers, dream recall and desk stretches.', content: `<section class="home-intro shell" aria-labelledby="resources-title"><div><p class="eyebrow">Free tools and guides</p><h1 id="resources-title">A good place<br>to start.</h1></div><div class="intro-aside"><p>Free tools and step-by-step guides you can use right now, each built around something we make.</p></div></section><section class="resources" aria-label="Free tools and guides"><div class="shell resource-grid">${resourceCards(products, marketing)}</div></section>` });
   for (const product of products) {
     const { app, entry, data } = product;
-    const socialImage = data.visuals.device ?? data.visuals.capture;
+    const socialImage = data.visuals.phone ?? data.visuals.device;
     page({ route: entry.route, title: data.title, description: data.description, bodyClass: `theme-${data.theme}`, content: productBody(product, marketing), socialImage, schema: { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: app.name, description: data.description, operatingSystem: 'iOS', url: canonical(entry.route), installUrl: storeUrl(app), screenshot: [`${ORIGIN}/${data.visuals.capture.src}`], image: `${ORIGIN}/${socialImage.src}`, author: { '@type': 'Organization', name: 'bogtsi', url: `${ORIGIN}/` } } });
   }
   for (const resource of resources) {

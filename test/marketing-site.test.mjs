@@ -90,9 +90,12 @@ test('product pages preserve registry store identity and legal namespace', () =>
     buildMarketing({ rootDir: ROOT, outDir, apps, marketing: manifest() });
     const home = readFileSync(join(outDir, 'index.html'), 'utf8');
     const chervilCard = home.match(/<a class="carousel-card[^"]*" href="#highlight-chervil">[\s\S]*?<\/a>/)?.[0];
-    assert.match(chervilCard, /\/chervil-secondary-capture\.png/);
+    assert.match(chervilCard, /src="\/marketing\/assets\/chervil-secondary-phone\.png"/);
     assert.doesNotMatch(chervilCard, /iphone-chassis|data-frame-profile/);
-    assert.match(home, /id="highlight-chervil"[\s\S]*?href="\/chervil\/"/);
+    const chervilHighlight = home.match(/<article class="feature[^"]*" id="highlight-chervil"[\s\S]*?<\/article>/)?.[0];
+    assert.match(chervilHighlight, /href="\/chervil\/"/);
+    assert.match(chervilHighlight, /src="\/marketing\/assets\/chervil-phone\.png"/);
+    assert.doesNotMatch(chervilHighlight, /iphone-chassis|data-frame-profile/);
     assert.match(home, new RegExp(`Explore all ${manifest().products.length} iPhone apps`));
     assert.match(home, new RegExp(`Meet all ${manifest().products.length} apps`));
     for (const [app, route, id, shareImage = 'device'] of [
@@ -102,7 +105,7 @@ test('product pages preserve registry store identity and legal namespace', () =>
       ['dahlia', 'dahlia', '6791726428'], ['brightwater', 'brightwater', '6794113463'],
       ['posture-coach', 'posture-coach', '6791312375'], ['ascend', 'ascend', '6791695056'],
       ['wageproof', 'wageproof', '6800065810'],
-      ['chervil', 'chervil', '6802984952', 'capture'],
+      ['chervil', 'chervil', '6802984952', 'phone'],
     ]) {
       assert.ok(home.includes(`href="/${route}/"`), `home links to ${route}`);
       const html = readFileSync(join(outDir, route, 'index.html'), 'utf8');
@@ -120,6 +123,9 @@ test('product pages preserve registry store identity and legal namespace', () =>
       assert.ok(html.includes(`<meta property="og:image" content="https://bogtsi.xyz/marketing/assets/${app}-${shareImage}.png">`));
       if (app === 'chervil') {
         assert.match(html, /href="\/chervil\/terms"/);
+        assert.match(html, /src="\/marketing\/assets\/chervil-phone\.png"/);
+        assert.match(html, /href="\/marketing\/assets\/chervil-capture\.png"/);
+        assert.match(html, /iPhone and App Store are trademarks of Apple Inc\./);
         assert.doesNotMatch(html, /iphone-chassis|data-frame-profile|chervil-device\.png/);
       }
     }
@@ -230,21 +236,44 @@ test('rejects missing, unregistered, foreign and dimension-mismatched visual rol
   } finally { rmSync(rootDir, { recursive: true, force: true }); }
 });
 
-test('rejects identical primary and secondary screenshot bytes before publication', () => {
+test('rejects an incomplete pair of official phone images before publication', () => {
   const fixture = visualFixture();
   const { rootDir, outDir, marketing } = fixture;
   try {
-    buildMarketing(fixture);
-    rmSync(outDir, { recursive: true, force: true });
-    const contentPath = join(rootDir, marketing.products[0].content);
+    const entry = marketing.products.find(product => product.app === 'chervil');
+    const contentPath = join(rootDir, entry.content);
     const data = JSON.parse(readFileSync(contentPath, 'utf8'));
-    const { capture, secondaryCapture } = data.visuals;
-    secondaryCapture.width = capture.width;
-    secondaryCapture.height = capture.height;
+    delete data.visuals.secondaryPhone;
     writeFileSync(contentPath, JSON.stringify(data));
-    writeFileSync(join(rootDir, secondaryCapture.src), readFileSync(join(rootDir, capture.src)));
-    assert.throws(() => buildMarketing(fixture), /screenshots.*distinct bytes/i);
+    assert.throws(() => buildMarketing(fixture), /visual roles.*phone pair/i);
     assert.equal(existsSync(outDir), false);
+  } finally { rmSync(rootDir, { recursive: true, force: true }); }
+});
+
+test('rejects identical primary and secondary images before publication', () => {
+  const fixture = visualFixture();
+  const { rootDir, outDir, marketing } = fixture;
+  try {
+    for (const [entry, primary, secondary, error] of [
+      [marketing.products[0], 'capture', 'secondaryCapture', /screenshots.*distinct bytes/i],
+      [marketing.products.find(product => product.app === 'chervil'), 'phone', 'secondaryPhone', /phone images.*distinct bytes/i],
+    ]) {
+      const contentPath = join(rootDir, entry.content);
+      const source = readFileSync(contentPath, 'utf8');
+      const data = JSON.parse(source);
+      const first = data.visuals[primary];
+      const second = data.visuals[secondary];
+      const secondPath = join(rootDir, second.src);
+      const secondBytes = readFileSync(secondPath);
+      second.width = first.width;
+      second.height = first.height;
+      writeFileSync(contentPath, JSON.stringify(data));
+      writeFileSync(secondPath, readFileSync(join(rootDir, first.src)));
+      assert.throws(() => buildMarketing(fixture), error);
+      assert.equal(existsSync(outDir), false);
+      writeFileSync(contentPath, source);
+      writeFileSync(secondPath, secondBytes);
+    }
   } finally { rmSync(rootDir, { recursive: true, force: true }); }
 });
 

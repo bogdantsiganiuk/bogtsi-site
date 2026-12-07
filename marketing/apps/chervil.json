@@ -72,6 +72,18 @@
       "alt": "Chervil import preview showing editable ingredients and steps above the Save Recipe button.",
       "caption": "Check and edit an import before you save it."
     },
+    "phone": {
+      "src": "marketing/assets/chervil-phone.png",
+      "width": 720,
+      "height": 1472,
+      "alt": "Chervil recipe library showing recipe photos and tag filters on an iPhone."
+    },
+    "secondaryPhone": {
+      "src": "marketing/assets/chervil-secondary-phone.png",
+      "width": 720,
+      "height": 1472,
+      "alt": "Chervil import preview showing editable ingredients and steps on an iPhone."
+    },
     "illustration": {
       "src": "marketing/assets/chervil-art.svg",
       "width": 1000,
